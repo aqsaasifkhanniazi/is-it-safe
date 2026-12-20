@@ -10,6 +10,7 @@ app.use(express.json());
 app.get('/', (req, res) => res.send('Is It Safe API running'));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/reports', require('./routes/reports'));
+app.use('/api/reviews', require('./routes/reviews'));
 
 const PORT = process.env.PORT || 5000;
 

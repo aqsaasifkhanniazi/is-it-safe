@@ -18,6 +18,10 @@ const T = {
     safe: 'Safe', moderate: 'Moderate', unsafe: 'Unsafe', day: 'Day', night: 'Night',
     cat: { 'poor lighting': 'Poor lighting', 'road closure': 'Road closure', harassment: 'Harassment', theft: 'Theft', other: 'Other' },
     legend: 'Legend',
+    dayScore: 'Day safety', nightScore: 'Night safety', noData: 'No data',
+    reviews: 'Reviews', noReviews: 'No reviews yet', rating: 'Rating',
+    comment: 'Comment', addReview: 'Add review', reviewed: 'Review added',
+    loginToReview: 'Login to add a review',
   },
   ur: {
     title: 'کیا یہ محفوظ ہے؟', hello: 'سلام', logout: 'لاگ آؤٹ', login: 'لاگ اِن', register: 'رجسٹر',
@@ -30,8 +34,71 @@ const T = {
     safe: 'محفوظ', moderate: 'درمیانہ', unsafe: 'غیر محفوظ', day: 'دن', night: 'رات',
     cat: { 'poor lighting': 'کم روشنی', 'road closure': 'سڑک بند', harassment: 'ہراسانی', theft: 'چوری', other: 'دیگر' },
     legend: 'رنگوں کی وضاحت',
+
+    dayScore: 'دن کی حفاظت', nightScore: 'رات کی حفاظت', noData: 'ڈیٹا نہیں',
+    reviews: 'جائزے', noReviews: 'ابھی کوئی جائزہ نہیں', rating: 'ریٹنگ',
+    comment: 'تبصرہ', addReview: 'جائزہ شامل کریں', reviewed: 'جائزہ شامل ہو گیا',
+    loginToReview: 'جائزہ دینے کے لیے لاگ اِن کریں',
   },
 };
+function ReviewBox({ report, user, token, t }) {
+  const [reviews, setReviews] = useState([]);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState('');
+  const [note, setNote] = useState('');
+
+  const load = async () => {
+    const { data } = await axios.get(API + '/reviews/' + report._id);
+    setReviews(data);
+  };
+  useEffect(() => { load(); }, []);
+
+  const send = async () => {
+    try {
+      await axios.post(
+        API + '/reviews',
+        { report: report._id, rating: Number(rating), comment },
+        { headers: { Authorization: 'Bearer ' + token } }
+      );
+      setComment('');
+      setNote(t.reviewed);
+      load();
+    } catch (err) {
+      setNote(err.response?.data?.message || t.error);
+    }
+  };
+
+  const avg = reviews.length
+    ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1)
+    : null;
+
+  return (
+    <div style={{ marginTop: 8, maxWidth: 220 }}>
+      <b>{t.reviews}</b> {avg && '(' + avg + ' / 5)'}
+      {reviews.length === 0 && <div>{t.noReviews}</div>}
+      {reviews.slice(0, 3).map((r) => (
+        <div key={r._id} style={{ fontSize: 12 }}>
+          {'★'.repeat(r.rating)} {r.userName}: {r.comment}
+        </div>
+      ))}
+      {user ? (
+        <div style={{ marginTop: 6 }}>
+          <select value={rating} onChange={(e) => setRating(e.target.value)}>
+            {[5, 4, 3, 2, 1].map((n) => (
+              <option key={n} value={n}>{'★'.repeat(n)}</option>
+            ))}
+          </select>
+          <input placeholder={t.comment} value={comment}
+            onChange={(e) => setComment(e.target.value)} style={{ width: '100%' }} />
+          <button onClick={send}>{t.addReview}</button>
+          {note && <div style={{ color: 'green', fontSize: 12 }}>{note}</div>}
+        </div>
+      ) : (
+        <div style={{ fontSize: 12 }}>{t.loginToReview}</div>
+      )}
+    </div>
+  );
+}
 
 function ClickPicker({ onPick }) {
   useMapEvents({ click: (e) => onPick(e.latlng) });
@@ -51,12 +118,15 @@ export default function App() {
     title: '', description: '', category: 'other', safetyLevel: 'safe', timeOfDay: 'day',
   });
   const [msg, setMsg] = useState('');
+  const [stats, setStats] = useState({ day: null, night: null });
 
   const changeLang = (l) => { setLang(l); localStorage.setItem('lang', l); };
 
   const loadReports = async () => {
     const { data } = await axios.get(API + '/reports');
     setReports(data);
+    const s = await axios.get(API + '/reports/stats/daynight');
+    setStats(s.data);
   };
   useEffect(() => { loadReports(); }, []);
 
@@ -124,6 +194,10 @@ export default function App() {
           <span style={dot(COLORS.safe)}></span>{t.safe}
           <span style={dot(COLORS.moderate)}></span>{t.moderate}
           <span style={dot(COLORS.unsafe)}></span>{t.unsafe}
+        </div>
+        <div style={{ marginBottom: 10 }}>
+          {t.dayScore}: <b>{stats.day === null ? t.noData : stats.day + '%'}</b><br />
+          {t.nightScore}: <b>{stats.night === null ? t.noData : stats.night + '%'}</b>
         </div>
 
         {!user ? (
@@ -196,6 +270,7 @@ export default function App() {
                 <b>{r.title}</b><br />
                 {r.description}<br />
                 {t.cat[r.category] || r.category} | {r.timeOfDay === 'day' ? t.day : t.night} | {t[r.safetyLevel]}
+                <ReviewBox report={r} user={user} token={token} t={t} />
               </Popup>
             </CircleMarker>
           ))}

@@ -4,7 +4,6 @@ const auth = require('../middleware/auth');
 
 const router = express.Router();
 
-// Sab reports (map ke liye)
 router.get('/', async (req, res) => {
   try {
     const reports = await Report.find().sort({ createdAt: -1 });
@@ -14,7 +13,6 @@ router.get('/', async (req, res) => {
   }
 });
 
-// Nayi report (login zaroori)
 router.post('/', auth, async (req, res) => {
   try {
     const { title, description, category, safetyLevel, timeOfDay, lat, lng } = req.body;
@@ -30,5 +28,19 @@ router.post('/', auth, async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 });
-
+router.get('/stats/daynight', async (req, res) => {
+  try {
+    const reports = await Report.find();
+    const score = { safe: 1, moderate: 0.5, unsafe: 0 };
+    const calc = (time) => {
+      const list = reports.filter((r) => r.timeOfDay === time);
+      if (!list.length) return null;
+      const total = list.reduce((s, r) => s + score[r.safetyLevel], 0);
+      return Math.round((total / list.length) * 100);
+    };
+    res.json({ day: calc('day'), night: calc('night'), total: reports.length });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
 module.exports = router;
