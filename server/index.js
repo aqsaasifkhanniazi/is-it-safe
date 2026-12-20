@@ -8,6 +8,8 @@ app.use(cors());
 app.use(express.json());
 
 app.get('/', (req, res) => res.send('Is It Safe API running'));
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api/reports', require('./routes/reports'));
 
 const PORT = process.env.PORT || 5000;
 
