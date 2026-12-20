@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const mongoose = require('mongoose');
 require('dotenv').config();
 
 const app = express();
@@ -9,6 +10,11 @@ app.use(express.json());
 app.get('/', (req, res) => res.send('Is It Safe API running'));
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log('Server on port ' + PORT);
-});
+
+mongoose
+  .connect(process.env.MONGO_URI)
+  .then(() => {
+    console.log('MongoDB connected');
+    app.listen(PORT, () => console.log('Server on port ' + PORT));
+  })
+  .catch((err) => console.log('MongoDB error:', err.message));
