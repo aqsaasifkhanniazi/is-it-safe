@@ -5,7 +5,6 @@ const auth = require('../middleware/auth');
 
 const router = express.Router();
 
-// Kisi report ke saare reviews
 router.get('/:reportId', async (req, res) => {
   try {
     const reviews = await Review.find({ report: req.params.reportId }).sort({ createdAt: -1 });
@@ -14,8 +13,6 @@ router.get('/:reportId', async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 });
-
-// Naya review (login zaroori)
 router.post('/', auth, async (req, res) => {
   try {
     const { report, rating, comment } = req.body;
