@@ -1,6 +1,8 @@
 const express = require('express');
 const Report = require('../models/Report');
 const auth = require('../middleware/auth');
+const admin = require('../middleware/admin');
+
 
 const router = express.Router();
 
@@ -43,4 +45,22 @@ router.get('/stats/daynight', async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 });
+router.put('/:id/verify', auth, admin, async (req, res) => {
+  try {
+    const r = await Report.findByIdAndUpdate(req.params.id, { verified: true }, { new: true });
+    res.json(r);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+router.delete('/:id', auth, admin, async (req, res) => {
+  try {
+    await Report.findByIdAndDelete(req.params.id);
+    res.json({ message: 'Deleted' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 module.exports = router;

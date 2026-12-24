@@ -2,6 +2,7 @@ const express = require('express');
 const Review = require('../models/Review');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
+const admin = require('../middleware/admin');
 
 const router = express.Router();
 
@@ -26,6 +27,15 @@ router.post('/', auth, async (req, res) => {
       comment,
     });
     res.status(201).json(review);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+router.delete('/:id', auth, admin, async (req, res) => {
+  try {
+    const review = await Review.findByIdAndDelete(req.params.id);
+    if (!review) return res.status(404).json({ message: 'Review nahi mila' });
+    res.json({ message: 'Review delete ho gaya' });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

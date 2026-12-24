@@ -22,6 +22,8 @@ const T = {
     reviews: 'Reviews', noReviews: 'No reviews yet', rating: 'Rating',
     comment: 'Comment', addReview: 'Add review', reviewed: 'Review added',
     loginToReview: 'Login to add a review',
+    confirmDelete: 'Delete this report?', deleted: 'Report deleted', verifiedMsg: 'Report verified',
+    verifyBtn: 'Verify',verified: 'Verified', unverified: 'Not verified', deleteBtn: 'Delete',
     sos: 'Emergency SOS', sosPhone: 'Emergency contact number (e.g. 923001234567)',
     sosSend: 'Send location by WhatsApp', sosSms: 'Send location by SMS (needs balance)',
     sosNoGps: 'Could not get your location',
@@ -48,6 +50,8 @@ const T = {
     reviews: 'جائزے', noReviews: 'ابھی کوئی جائزہ نہیں', rating: 'ریٹنگ',
     comment: 'تبصرہ', addReview: 'جائزہ شامل کریں', reviewed: 'جائزہ شامل ہو گیا',
     loginToReview: 'جائزہ دینے کے لیے لاگ اِن کریں',
+    confirmDelete: 'رپورٹ حذف کر دوں؟', deleted: 'رپورٹ حذف ہو گئی', verifiedMsg: 'رپورٹ کی تصدیق ہو گئی',
+    verifyBtn: 'تصدیق کریں',verified: 'تصدیق شدہ', unverified: 'غیر تصدیق شدہ', deleteBtn: 'حذف کریں',
     sos: 'ایمرجنسی ایس او ایس', sosPhone: 'ایمرجنسی رابطہ نمبر (مثلاً 923001234567)',
     sosSend: 'واٹس ایپ پر لوکیشن بھیجیں', sosSms: 'ایس ایم ایس پر لوکیشن بھیجیں (بیلنس چاہیے)',
     sosNoGps: 'آپ کی لوکیشن نہیں مل سکی',
@@ -107,7 +111,18 @@ function ReviewBox({ report, user, token, t }) {
     } catch (err) {
       setNote(err.response?.data?.message || t.error);
     }
-  };
+  };const delReview = async (id) => {
+  if (!window.confirm(t.confirmDelete)) return;
+  try {
+    await axios.delete(API + '/reviews/' + id, {
+      headers: { Authorization: 'Bearer ' + token }
+    });
+    load();
+  } catch (err) {
+    setNote(err.response?.data?.message || t.error);
+  }
+};
+
 
   const avg = reviews.length
     ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1)
@@ -120,6 +135,9 @@ function ReviewBox({ report, user, token, t }) {
       {reviews.slice(0, 3).map((r) => (
         <div key={r._id} style={{ fontSize: 12 }}>
           {'★'.repeat(r.rating)} {r.userName}: {r.comment}
+          {user?.role === 'admin' && (
+  <button onClick={() => delReview(r._id)}>{t.deleteBtn}</button>
+)}
         </div>
       ))}
       {user ? (
@@ -137,6 +155,24 @@ function ReviewBox({ report, user, token, t }) {
       ) : (
         <div style={{ fontSize: 12 }}>{t.loginToReview}</div>
       )}
+      <div style={{ marginTop: 8, fontWeight: 'bold', color: report.verified ? '#2e9d4f' : '#888' }}>
+          {report.verified ? '✔️ ' + t.verified : t.unverified}
+        </div>
+      {user?.role === 'admin' && (
+  <div style={{ marginTop: 8, display: 'flex', gap: 6 }}>
+    {!report.verified && <button onClick={async () => {
+      await axios.put(`${API}/reports/${report._id}/verify`, {}, { headers: { Authorization: `Bearer ${token}` } });
+      alert(t.verifiedMsg);
+      window.location.reload();
+    }}>✅ {t.verifyBtn}</button>}
+    <button style={{ color: 'red' }} onClick={async () => {
+      if (!window.confirm(t.confirmDelete)) return;
+      await axios.delete(`${API}/reports/${report._id}`, { headers: { Authorization: `Bearer ${token}` } });
+      alert(t.deleted);
+      window.location.reload();
+    }}>🗑️ {t.deleteBtn}</button>
+  </div>
+)}
     </div>
   );
 }
